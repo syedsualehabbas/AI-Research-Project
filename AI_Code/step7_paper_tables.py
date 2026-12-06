@@ -21,6 +21,7 @@ if os.path.exists(oracle_file):
         m, v = line.split(",")
         oracle[float(m)] = float(v)
 methods = [(m, n) for m, n in methods if any(r[1] == m for r in rows)]
+colors = {m: f"C{i}" for i, (m, _) in enumerate(methods)}      # same colour for a method in every figure
 
 
 def stat(method, masses, step):
@@ -71,8 +72,8 @@ fig, axes = plt.subplots(1, 2, figsize=(7.0, 3.0))
 for ax, (g, masses), orc in zip(axes, groups, (orc_in, orc_out)):
     for method, name in methods:
         m = np.array([stat(method, masses, s)[0] for s in steps]); sd = np.array([stat(method, masses, s)[1] for s in steps])
-        ax.plot(steps, m, marker="o", markersize=3, label=name)
-        ax.fill_between(steps, m - sd, m + sd, alpha=0.12)
+        ax.plot(steps, m, marker="o", markersize=3, label=name, color=colors[method])
+        ax.fill_between(steps, m - sd, m + sd, alpha=0.12, color=colors[method])
     if not np.isnan(orc):
         ax.axhline(orc, color="black", linestyle="--", linewidth=1, label="Oracle")
     ax.set_title(("In range " if g == "in" else "Out of range ") + "x" + ", x".join(map(str, masses)), fontsize=9)
@@ -95,7 +96,7 @@ for method, name in methods:
         continue
     m = [stat(method, [x], test_adapt_steps)[0] for x in all_masses]
     sd = [stat(method, [x], test_adapt_steps)[1] for x in all_masses]
-    ax.errorbar(all_masses, m, yerr=sd, marker="o", markersize=3, capsize=2, label=name)
+    ax.errorbar(all_masses, m, yerr=sd, marker="o", markersize=3, capsize=2, label=name, color=colors[method])
 if oracle:
     ax.plot(sorted(oracle), [oracle[k] for k in sorted(oracle)], "k--", linewidth=1, label="Oracle")
 ax.axvspan(*train_mass_range, color="gray", alpha=0.1, label="training range")
