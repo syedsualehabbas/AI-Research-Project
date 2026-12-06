@@ -5,13 +5,16 @@
 # Every method gets the SAME training budget (train_trajectories robot runs), so the comparison is fair.
 # If a weights file already exists, that run is skipped, so you can stop and restart safely.
 import os
+import sys
 import time
+import argparse
 import numpy as np
 import torch
 from common import *
 
 reptile_inner_steps = 3     # how many adaptation steps Reptile does per task
 reptile_lr = 0.5            # how far Reptile moves toward the adapted weights
+reptile_inner_lr = inner_lr # step size of Reptile's own practice steps (can differ from the test-time inner_lr)
 
 folder = output_folder("step4_training")
 
@@ -100,6 +103,47 @@ def train_fomaml(cheetah, policy, iterations):
         yield it, float(np.mean(scores))
 
 
+def functional_loss(policy, params, batch):
+    # the same policy-gradient loss, but computed with weights given as a dict (so we can
+    # differentiate THROUGH an adaptation step - needed for full, second-order MAML)
+    advantage = torch.as_tensor(advantages(batch))
+    obs = torch.as_tensor(batch["obs"])
+    actions = torch.as_tensor(batch["actions"])
+    body = {k[len("body."):]: v for k, v in params.items() if k.startswith("body.")}
+    mean = torch.func.functional_call(policy.body, body, (obs,))
+    dist = torch.distributions.Normal(mean, params["log_std"].exp())
+    return -(dist.log_prob(actions).sum(dim=-1) * advantage).mean()
+
+
+def train_maml(cheetah, policy, iterations):
+    # full MAML (Finn et al. 2017): the outer gradient goes THROUGH the inner adaptation step,
+    # which needs second derivatives (create_graph=True). Same robot runs per iteration as FOMAML.
+    optimizer = torch.optim.Adam(policy.parameters(), lr=outer_lr)
+    names = [n for n, _ in policy.named_parameters()]
+    for it in range(1, iterations + 1):
+        optimizer.zero_grad()
+        scores = []
+        for _ in range(tasks_per_iteration):
+            mass = sample_mass()
+            params = dict(policy.named_parameters())
+            # inner step, keeping the graph so we can differentiate through it
+            before = cheetah.collect(policy, mass, trajectories_per_step)
+            grads = torch.autograd.grad(functional_loss(policy, params, before), list(params.values()),
+                                        create_graph=True)
+            adapted = {n: params[n] - inner_lr * g for n, g in zip(names, grads)}
+            # run the adapted policy on the same task
+            fast = copy.deepcopy(policy)
+            with torch.no_grad():
+                for n, p in fast.named_parameters():
+                    p.copy_(adapted[n])
+            after = cheetah.collect(fast, mass, trajectories_per_step)
+            scores.append(float(after["rewards"].sum(axis=1).mean()))
+            # outer loss of the ADAPTED weights, back-propagated to the ORIGINAL weights
+            (functional_loss(policy, adapted, after) / tasks_per_iteration).backward()
+        optimizer.step()
+        yield it, float(np.mean(scores))
+
+
 def train_reptile(cheetah, policy, iterations):
 
     # one pass = one training iteration. Repeat "iterations" times.
@@ -127,7 +171,7 @@ def train_reptile(cheetah, policy, iterations):
                 # The robot practices 10 times using the copy...
                 batch = cheetah.collect(fast, mass, trajectories_per_step)
                 # ...and the copy learns a little from that practice.
-                sgd_step(fast, batch, inner_lr)
+                sgd_step(fast, batch, reptile_inner_lr)
 
             # Save the average score of the LAST practice round, for progress printing.
             scores.append(float(batch["rewards"].sum(axis=1).mean()))
@@ -152,34 +196,61 @@ def train_reptile(cheetah, policy, iterations):
         yield it, float(np.mean(scores))
 
 
-# robot runs used per iteration, so we can give every method the same total budget
-runs_per_iteration = {
-    "mixed": tasks_per_iteration * trajectories_per_step,
-    "fomaml": tasks_per_iteration * 2 * trajectories_per_step,
-    "reptile": tasks_per_iteration * reptile_inner_steps * trajectories_per_step,
-}
-trainers = {"mixed": train_mixed, "fomaml": train_fomaml, "reptile": train_reptile}
+def runs_per_iteration(method):
+    # robot runs used per iteration, so we can give every method the same total budget
+    return {"mixed": tasks_per_iteration * trajectories_per_step,
+            "fomaml": tasks_per_iteration * 2 * trajectories_per_step,
+            "maml": tasks_per_iteration * 2 * trajectories_per_step,
+            "reptile": tasks_per_iteration * reptile_inner_steps * trajectories_per_step}[method]
+
+
+trainers = {"mixed": train_mixed, "fomaml": train_fomaml, "reptile": train_reptile, "maml": train_maml}
+
+
+def train_one(method, seed, name=None, curve_folder=folder):
+    # trains one method with one seed and saves its weights + training curve
+    name = name or method
+    path = weights_path(name, seed)
+    if os.path.exists(path):
+        print(f"[skip] {name} seed {seed} already trained")
+        return
+    torch.manual_seed(seed)
+    np.random.seed(seed)
+    cheetah = MassCheetah(seed=seed)
+    policy = Policy()
+    iterations = train_trajectories // runs_per_iteration(method)
+    print(f"\n=== training {name}, seed {seed}: {iterations} iterations ===")
+    rows, start = [], time.time()
+    for it, score in trainers[method](cheetah, policy, iterations):
+        rows.append([it, it * runs_per_iteration(method), round(score, 2), round(time.time() - start, 1)])
+        if it % 10 == 0:
+            print(f"iteration {it:4d} | return {score:8.1f} | time {time.time() - start:5.0f}s", flush=True)
+    torch.save(policy.state_dict(), path)
+    save_csv(f"{curve_folder}/curve_{name}_seed{seed}.csv", ["iteration", "robot_runs_used", "return", "seconds"], rows)
+    # training cost: wall-clock time and peak memory of this process
+    import resource
+    seconds = time.time() - start
+    peak_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+    save_csv(f"{curve_folder}/cost_{name}_seed{seed}.csv",
+             ["method", "seed", "iterations", "total_seconds", "seconds_per_iteration", "peak_memory_mb"],
+             [[name, seed, iterations, round(seconds, 1), round(seconds / iterations, 3), round(peak_mb, 1)]])
+
 
 if __name__ == "__main__":
-    for seed in seeds:
-        for method, trainer in trainers.items():
-            path = weights_path(method, seed)
-            if os.path.exists(path):
-                print(f"[skip] {method} seed {seed} already trained")
-                continue
-            torch.manual_seed(seed)
-            np.random.seed(seed)
-            cheetah = MassCheetah(seed=seed)
-            policy = Policy()
-            iterations = train_trajectories // runs_per_iteration[method]
-            print(f"\n=== training {method}, seed {seed}: {iterations} iterations ===")
-            rows, start = [], time.time()
-            for it, score in trainer(cheetah, policy, iterations):
-                rows.append([it, it * runs_per_iteration[method], round(score, 2)])
-                if it % 10 == 0:
-                    print(f"iteration {it:4d} | return {score:8.1f} | time {time.time() - start:5.0f}s")
-            torch.save(policy.state_dict(), path)
-            save_csv(f"{folder}/curve_{method}_seed{seed}.csv", ["iteration", "robot_runs_used", "return"], rows)
+    # run everything:            python step4_train_methods.py
+    # run one method / seed:     python step4_train_methods.py --method reptile --seed 2
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--method", choices=list(trainers), default=None)
+    parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument("--plot-only", action="store_true")
+    args = parser.parse_args()
+    torch.set_num_threads(1)     # lets several trainings run side by side, one per CPU core
+    if not args.plot_only:
+        for seed in ([args.seed] if args.seed is not None else seeds):
+            for method in ([args.method] if args.method else trainers):
+                train_one(method, seed)
+        if args.method or args.seed is not None:
+            sys.exit()
 
     # training curves: one picture, one line per method (mean over seeds)
     plt.figure(figsize=(7, 4.5))

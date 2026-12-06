@@ -20,10 +20,11 @@ trajectories_per_step = 10            # K: robot runs used for ONE adaptation st
 inner_lr = 0.1                        # step size of one adaptation step (0.05 to 0.5 all work, 2.0 breaks)
 test_adapt_steps = 3                  # we test adaptation with 0, 1, 2, 3 steps
 discount = 0.99                       # how much future reward counts
-outer_lr = 0.003                      # step size (Adam) used when training the starting weights
+outer_lr = 0.001                      # step size (Adam) used when training the starting weights (0.003 was unstable)
 tasks_per_iteration = 5               # how many different masses per training iteration
-train_trajectories = 15000            # training budget (robot runs) given to EVERY method
-seeds = [0]                           # use [0, 1, 2, 3, 4] for the final results
+train_trajectories = 20000            # training budget (robot runs) given to EVERY method
+seeds = [0, 1, 2, 3, 4]               # 5 independent runs per method
+
 # ==============================================================================
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -71,6 +72,7 @@ class MassCheetah:
         self.data = self.env.unwrapped.data
         self.base_mass = self.model.body_mass.copy()       # remember the normal values
         self.base_inertia = self.model.body_inertia.copy()
+        self.copies = []                                    # extra robots for side-by-side runs
 
     def set_mass(self, scale):
         # scale = 1.0 is the normal robot, 2.0 is twice as heavy
@@ -81,32 +83,44 @@ class MassCheetah:
     def total_mass(self):
         return float(self.model.body_mass.sum())
 
-    def collect(self, policy, scale, how_many, explore=True):
-        # run the robot 'how_many' times and record everything that happened
-        self.set_mass(scale)
-        all_obs, all_actions, all_rewards = [], [], []
-        for _ in range(how_many):
-            obs, _ = self.env.reset()
-            run_obs, run_actions, run_rewards = [], [], []
-            for _ in range(episode_length):
-                obs_tensor = torch.as_tensor(obs, dtype=torch.float32)
-                with torch.no_grad():
-                    dist = policy.distribution(obs_tensor)
-                    action = dist.sample() if explore else dist.mean
-                action = action.numpy()
-                next_obs, reward, _, _, _ = self.env.step(np.clip(action, -1, 1))
-                run_obs.append(obs)
-                run_actions.append(action)
-                run_rewards.append(reward)
-                obs = next_obs
-            all_obs.append(run_obs)
-            all_actions.append(run_actions)
-            all_rewards.append(run_rewards)
-        return {"obs": np.array(all_obs, dtype=np.float32),
-                "actions": np.array(all_actions, dtype=np.float32),
-                "rewards": np.array(all_rewards, dtype=np.float32)}
+    def _copies(self, how_many):
+        # extra copies of the robot so that many runs can happen side by side (much faster:
+        # the policy network is called once per time step for ALL runs instead of once per run)
+        while len(self.copies) < how_many:
+            env = gym.make("HalfCheetah-v5").unwrapped
+            env.reset(seed=int(np.random.randint(1 << 30)))
+            self.copies.append(env)
+        return self.copies[:how_many]
 
-    def average_return(self, policy, scale, episodes=5):
+    def collect(self, policy, scale, how_many, explore=True):
+        # run the robot 'how_many' times (side by side) and record everything that happened
+        self.set_mass(scale)
+        envs = self._copies(how_many)
+        for env in envs:
+            env.model.body_mass[:] = self.model.body_mass
+            env.model.body_inertia[:] = self.model.body_inertia
+            mujoco.mj_setConst(env.model, env.data)
+        obs = np.array([env.reset()[0] for env in envs], dtype=np.float32)
+        all_obs, all_actions, all_rewards = [], [], []
+        for _ in range(episode_length):
+            with torch.no_grad():
+                dist = policy.distribution(torch.as_tensor(obs))
+                action = (dist.sample() if explore else dist.mean).numpy()
+            rewards, next_obs = [], []
+            for env, a in zip(envs, action):
+                o, r, _, _, _ = env.step(np.clip(a, -1, 1))
+                next_obs.append(o)
+                rewards.append(r)
+            all_obs.append(obs)
+            all_actions.append(action)
+            all_rewards.append(rewards)
+            obs = np.array(next_obs, dtype=np.float32)
+        # arrays are (runs, steps, ...) like before
+        return {"obs": np.array(all_obs, dtype=np.float32).swapaxes(0, 1),
+                "actions": np.array(all_actions, dtype=np.float32).swapaxes(0, 1),
+                "rewards": np.array(all_rewards, dtype=np.float32).swapaxes(0, 1)}
+
+    def average_return(self, policy, scale, episodes=10):
         # total reward of the policy (no random exploration), averaged over a few runs
         batch = self.collect(policy, scale, episodes, explore=False)
         return float(batch["rewards"].sum(axis=1).mean())
@@ -117,8 +131,29 @@ def combine(batches):
     return {key: np.concatenate([b[key] for b in batches], axis=0) for key in batches[0]}
 
 
-# ---------- policy gradient (REINFORCE) ----------
-def policy_gradient_loss(policy, batch):
+# ---------- policy gradient (REINFORCE with a baseline) ----------
+use_baseline = True      # False = the old version (time-step average as baseline, as in our first runs)
+gae_lambda = 1.0         # 1.0 = plain reward-to-go with the baseline subtracted (as in the MAML paper)
+
+
+def baseline_features(obs):
+    # the "linear feature baseline" used in the MAML paper (Finn et al. 2017):
+    # a straight-line guess of the future reward from the robot's state and the time step
+    runs, steps, _ = obs.shape
+    o = np.clip(obs, -10, 10)
+    t = np.tile(np.arange(steps, dtype=np.float32) / 100.0, (runs, 1))[..., None]
+    return np.concatenate([o, o ** 2, t, t ** 2, t ** 3, np.ones_like(t)], axis=-1)
+
+
+def fit_baseline(obs, targets):
+    # least squares fit (with a little regularisation so it never blows up)
+    X = baseline_features(obs).reshape(-1, 2 * obs.shape[-1] + 4).astype(np.float64)
+    y = targets.reshape(-1).astype(np.float64)
+    w = np.linalg.solve(X.T @ X + 1e-5 * np.eye(X.shape[1]), X.T @ y)
+    return (X @ w).reshape(targets.shape).astype(np.float32)
+
+
+def advantages(batch):
     rewards = batch["rewards"]                     # shape: (runs, steps)
     runs, steps = rewards.shape
     # reward-to-go: how much reward the robot collected from each step onward
@@ -127,9 +162,24 @@ def policy_gradient_loss(policy, batch):
     for t in reversed(range(steps)):
         running = rewards[:, t] + discount * running
         reward_to_go[:, t] = running
-    # advantage: was this better or worse than average at the same time step?
-    advantage = reward_to_go - reward_to_go.mean(axis=0)
-    advantage = (advantage - advantage.mean()) / (advantage.std() + 1e-8)
+    if not use_baseline:
+        # advantage: was this better or worse than average at the same time step?
+        advantage = reward_to_go - reward_to_go.mean(axis=0)
+    else:
+        # advantage from the fitted baseline, smoothed with GAE (Schulman et al. 2016)
+        value = fit_baseline(batch["obs"], reward_to_go)
+        next_value = np.concatenate([value[:, 1:], np.zeros((runs, 1), np.float32)], axis=1)
+        delta = rewards + discount * next_value - value
+        advantage = np.zeros_like(rewards)
+        running = np.zeros(runs, dtype=np.float32)
+        for t in reversed(range(steps)):
+            running = delta[:, t] + discount * gae_lambda * running
+            advantage[:, t] = running
+    return (advantage - advantage.mean()) / (advantage.std() + 1e-8)
+
+
+def policy_gradient_loss(policy, batch):
+    advantage = advantages(batch)
     obs = torch.as_tensor(batch["obs"])
     actions = torch.as_tensor(batch["actions"])
     log_prob = policy.distribution(obs).log_prob(actions).sum(dim=-1)

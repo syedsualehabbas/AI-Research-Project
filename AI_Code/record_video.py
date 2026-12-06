@@ -20,7 +20,7 @@ folder = output_folder("videos")
 
 def film(policy, mass, name):
     # run the policy once with a camera on, save the video, return its score
-    env = gym.make("HalfCheetah-v5", render_mode="rgb_array")
+    env = gym.make("HalfCheetah-v5", render_mode="rgb_array", camera_name="track")   # camera follows the robot
     model, data = env.unwrapped.model, env.unwrapped.data
     model.body_mass[:] = model.body_mass * mass               # make the robot heavier or lighter
     model.body_inertia[:] = model.body_inertia * mass

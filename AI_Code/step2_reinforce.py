@@ -1,11 +1,12 @@
 # step2_reinforce.py  -  checks our RL code: can REINFORCE teach the cheetah to run at normal mass?
 import time
+
 import numpy as np
 import torch
 from common import *
 
 # ----- settings for this step -----
-iterations = 300                 # how many training iterations
+iterations = 1000                # how many training iterations (20000 robot runs, same as step 4)
 runs_per_iteration = 20          # robot runs per iteration
 seed = 0
 mass = 1.0                       # normal robot
@@ -14,6 +15,7 @@ mass = 1.0                       # normal robot
 folder = output_folder("step2_reinforce")
 torch.manual_seed(seed)
 np.random.seed(seed)
+torch.set_num_threads(1)
 cheetah = MassCheetah(seed=seed)
 policy = Policy()
 optimizer = torch.optim.Adam(policy.parameters(), lr=outer_lr)

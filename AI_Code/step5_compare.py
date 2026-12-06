@@ -27,6 +27,7 @@ names = {
     "mixed": "Mixed-mass training (step 0 = domain randomization)",
     "reptile": "Reptile",
     "fomaml": "First-order MAML",
+    "maml": "MAML (second-order)",
 }
 
 # ---------- run all tests and save raw results ----------
@@ -101,7 +102,7 @@ plt.savefig(f"{folder}/adaptation_curves.png", dpi=150)
 
 # ---------- graph: improvement gained by adapting (step 3 minus step 0) ----------
 plt.figure(figsize=(7, 4))
-width = 0.2
+width = 0.8 / len(names)
 for i, method in enumerate(names):
     gains = []
     for mass in all_masses:
@@ -109,9 +110,9 @@ for i, method in enumerate(names):
         b = [x[3] for x in summary if x[0] == method and x[1] == mass and x[2] == 0]
         gains.append(a[0] - b[0] if a and b else 0)
     plt.bar(np.arange(len(all_masses)) + i * width, gains, width, label=names[method])
-plt.xticks(np.arange(len(all_masses)) + 1.5 * width, [f"x{m}" for m in all_masses])
+plt.xticks(np.arange(len(all_masses)) + (len(names) - 1) / 2 * width, [f"x{m}" for m in all_masses])
 plt.axhline(0, color="black", linewidth=0.8)
-plt.xlabel("Test mass")
+plt.xlabel("Test mass (x normal)")
 plt.ylabel(f"Return gained by {test_adapt_steps} adaptation steps")
 plt.title("How much does adapting help?")
 plt.legend(fontsize=7)
