@@ -1,0 +1,2 @@
+method,seed,iterations,total_seconds,seconds_per_iteration,peak_memory_mb
+maml,2,200,430.8,2.154,782.0

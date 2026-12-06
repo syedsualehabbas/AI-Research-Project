@@ -20,6 +20,8 @@ trajectories_per_step = 10            # K: robot runs used for ONE adaptation st
 inner_lr = 0.1                        # step size of one adaptation step (0.05 to 0.5 all work, 2.0 breaks)
 test_adapt_steps = 3                  # we test adaptation with 0, 1, 2, 3 steps
 discount = 0.99                       # how much future reward counts
+posture_penalty = 2.0                 # punishes tipping over / running on the back (0 = original reward)
+posture_free_angle = 0.5              # torso tilt (radians) allowed with no penalty, about 29 degrees
 outer_lr = 0.001                      # step size (Adam) used when training the starting weights (0.003 was unstable)
 tasks_per_iteration = 5               # how many different masses per training iteration
 train_trajectories = 20000            # training budget (robot runs) given to EVERY method
@@ -64,6 +66,14 @@ class Policy(nn.Module):
 
 
 # ---------- the robot: HalfCheetah whose body mass we can change ----------
+def posture_cost(torso_angle):
+    # HalfCheetah's own reward only pays for forward speed, so a policy can "win" by flipping onto its
+    # back and scraping forward. This term is zero while the torso tilts less than posture_free_angle
+    # and grows smoothly as it tips further (largest when upside down). Same for every method.
+    tilt = 1.0 - np.cos(torso_angle)
+    return posture_penalty * max(0.0, tilt - (1.0 - np.cos(posture_free_angle)))
+
+
 class MassCheetah:
     def __init__(self, seed=0):
         self.env = gym.make("HalfCheetah-v5")
@@ -109,6 +119,7 @@ class MassCheetah:
             rewards, next_obs = [], []
             for env, a in zip(envs, action):
                 o, r, _, _, _ = env.step(np.clip(a, -1, 1))
+                r -= posture_cost(env.data.qpos[2])
                 next_obs.append(o)
                 rewards.append(r)
             all_obs.append(obs)

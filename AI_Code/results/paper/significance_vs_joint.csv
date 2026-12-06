@@ -1,0 +1,17 @@
+range,adapt_steps,method,mean_difference_vs_joint,welch_t,p_value
+in,0,fomaml,0.7,0.02,0.986
+in,0,maml,0.7,0.02,0.987
+in,0,reptile,-0.6,-0.02,0.985
+in,0,reptile_tuned,-42.4,-0.92,0.385
+in,3,fomaml,3.0,0.09,0.933
+in,3,maml,36.2,0.98,0.359
+in,3,reptile,-29.0,-0.55,0.6
+in,3,reptile_tuned,12.0,0.22,0.835
+out,0,fomaml,14.8,0.64,0.539
+out,0,maml,37.1,1.82,0.107
+out,0,reptile,27.4,1.15,0.284
+out,0,reptile_tuned,33.7,1.58,0.153
+out,3,fomaml,6.4,0.28,0.788
+out,3,maml,25.0,1.09,0.312
+out,3,reptile,45.8,2.62,0.031
+out,3,reptile_tuned,40.6,2.23,0.056

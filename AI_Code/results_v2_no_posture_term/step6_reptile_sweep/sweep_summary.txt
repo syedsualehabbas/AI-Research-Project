@@ -1,0 +1,6 @@
+Reptile settings sweep (same training budget). Return = mean over test masses, mean (std) over seeds
+config       k  alpha   eps tasks seeds |   in-range step0   in-range step3 |        OOD step0        OOD step3
+k1           1   0.10  0.50     5     1 |     272.6 (  0.0)     293.8 (  0.0) |     143.4 (  0.0)     191.3 (  0.0)
+k5           5   0.10  0.50     5     1 |     304.9 (  0.0)     341.6 (  0.0) |     158.4 (  0.0)     180.3 (  0.0)
+lr0.03       3   0.03  0.50     5     1 |      22.6 (  0.0)       8.5 (  0.0) |     118.1 (  0.0)     129.1 (  0.0)
+lr0.3        3   0.30  0.50     5     1 |     487.7 (  0.0)     480.7 (  0.0) |     285.3 (  0.0)     304.7 (  0.0)

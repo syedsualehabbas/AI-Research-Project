@@ -1,0 +1,86 @@
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+
+=== training reptile_a0.1_k1_e1.0_K10, seed 0: 400 iterations ===
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+iteration   10 | return    -80.1 | time    10s
+iteration   20 | return    -66.3 | time    20s
+iteration   30 | return   -110.9 | time    30s
+iteration   40 | return   -102.4 | time    42s
+iteration   50 | return    -19.3 | time    52s
+iteration   60 | return    -39.3 | time    62s
+iteration   70 | return    -20.5 | time    73s
+iteration   80 | return    -15.8 | time    83s
+iteration   90 | return    -44.7 | time    94s
+iteration  100 | return    -14.5 | time   104s
+iteration  110 | return     26.2 | time   115s
+iteration  120 | return     28.7 | time   125s
+iteration  130 | return     60.7 | time   136s
+iteration  140 | return     53.0 | time   146s
+iteration  150 | return    181.9 | time   157s
+iteration  160 | return    135.7 | time   167s
+iteration  170 | return    159.7 | time   176s
+iteration  180 | return    119.7 | time   186s
+iteration  190 | return    200.5 | time   197s
+iteration  200 | return    151.9 | time   207s
+iteration  210 | return    183.6 | time   217s
+iteration  220 | return    217.2 | time   228s
+iteration  230 | return    199.7 | time   239s
+iteration  240 | return    277.1 | time   250s
+iteration  250 | return    328.3 | time   260s
+iteration  260 | return    359.3 | time   270s
+iteration  270 | return    326.1 | time   281s
+iteration  280 | return    221.7 | time   292s
+iteration  290 | return    305.3 | time   302s
+iteration  300 | return    309.9 | time   313s
+iteration  310 | return    326.4 | time   324s
+iteration  320 | return    215.2 | time   335s
+iteration  330 | return    245.0 | time   345s
+iteration  340 | return    312.6 | time   357s
+iteration  350 | return    368.6 | time   368s
+iteration  360 | return    140.3 | time   377s
+iteration  370 | return    285.4 | time   387s
+iteration  380 | return    395.8 | time   398s
+iteration  390 | return    400.2 | time   410s
+iteration  400 | return    403.4 | time   420s
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+
+WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTotalmass and mj_setConst on the compiled model
+

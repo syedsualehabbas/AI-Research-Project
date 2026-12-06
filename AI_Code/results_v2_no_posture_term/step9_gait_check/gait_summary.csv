@@ -1,0 +1,5 @@
+method,tests,tests_tipped_over,mean_speed_m_per_s
+mixed,20,5,1.87
+fomaml,20,9,1.17
+maml,15,2,1.85
+reptile,20,4,1.36

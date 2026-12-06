@@ -28,6 +28,7 @@ names = {
     "reptile": "Reptile",
     "fomaml": "First-order MAML",
     "maml": "MAML (second-order)",
+    "reptile_tuned": "Reptile (tuned, see step 6)",
 }
 
 # ---------- run all tests and save raw results ----------

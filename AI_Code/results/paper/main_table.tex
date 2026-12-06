@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\caption{Return before (0) and after 3 adaptation steps (mean $\pm$ std over 5 seeds). In range: mass $\times$[0.7, 1.3, 1.8]; out of range: $\times$[2.5, 3.5]. Oracle: 569 / 448.}
+\label{tab:main}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccc}
+\hline
+& \multicolumn{3}{c}{In range} & \multicolumn{3}{c}{Out of range} \\
+Method & 0 & 3 & $\Delta$ & 0 & 3 & $\Delta$ \\
+\hline
+Scratch & -52$\pm$61 & -35$\pm$71 & +17 & -5$\pm$4 & 1$\pm$7 & +6 \\
+Joint training (DR) & 417$\pm$55 & 403$\pm$59 & -14 & 203$\pm$31 & 240$\pm$26 & +37 \\
+FOMAML & 418$\pm$61 & 406$\pm$34 & -11 & 218$\pm$34 & 246$\pm$38 & +28 \\
+MAML & 418$\pm$65 & 440$\pm$45 & +22 & 240$\pm$26 & 265$\pm$38 & +25 \\
+Reptile (default) & 416$\pm$27 & 374$\pm$87 & -42 & 230$\pm$36 & 285$\pm$23 & +55 \\
+Reptile (tuned) & 375$\pm$73 & 415$\pm$93 & +41 & 237$\pm$29 & 280$\pm$25 & +44 \\
+\hline
+\end{tabular}
+\end{table}
