@@ -1,0 +1,2 @@
+method,seed,iterations,total_seconds,seconds_per_iteration,peak_memory_mb
+reptile_a0.3_k3_e0.5_K10,0,133,447.1,3.362,625.9

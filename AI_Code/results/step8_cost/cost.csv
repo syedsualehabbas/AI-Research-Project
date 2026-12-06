@@ -1,0 +1,5 @@
+method,robot_runs_per_iteration,seconds_per_iteration,simulation_seconds,learning_seconds,seconds_per_1000_runs,learning_seconds_per_1000_runs,peak_memory_mb
+mixed,50,0.94,0.92,0.021,18.9,0.42,790.3
+fomaml,100,1.79,1.73,0.057,17.9,0.57,775.5
+reptile,150,2.73,2.65,0.085,18.2,0.57,624.6
+maml,100,1.95,1.87,0.087,19.5,0.87,781.5

@@ -20,7 +20,7 @@ folder = output_folder("videos")
 
 def film(policy, mass, name):
     # run the policy once with a camera on, save the video, return its score
-    env = gym.make("HalfCheetah-v5", render_mode="rgb_array")
+    env = gym.make("HalfCheetah-v5", render_mode="rgb_array", camera_name="track")   # camera follows the robot
     model, data = env.unwrapped.model, env.unwrapped.data
     model.body_mass[:] = model.body_mass * mass               # make the robot heavier or lighter
     model.body_inertia[:] = model.body_inertia * mass
@@ -32,10 +32,13 @@ def film(policy, mass, name):
         with torch.no_grad():
             action = policy.distribution(torch.as_tensor(obs, dtype=torch.float32)).mean.numpy()
         obs, reward, _, _, _ = env.step(np.clip(action, -1, 1))
-        total += reward
+        total += reward - posture_cost(env.unwrapped.data.qpos[2])     # same reward as in training
         distance = env.unwrapped.data.qpos[0]      # how far the cheetah ended up (x position)
     print(f"   distance travelled = {distance:.1f} m")
     env.close()
+    # also save 8 still frames side by side (handy as a figure in the paper)
+    picks = np.linspace(0, len(frames) - 1, 8).astype(int)
+    imageio.imwrite(f"{folder}/{name}_frames.png", np.concatenate([frames[i] for i in picks], axis=1))
     try:
         path = f"{folder}/{name}.mp4"
         imageio.mimsave(path, frames, fps=30)
@@ -76,7 +79,7 @@ if single:
     film(single, video_mass, f"1_trained_at_mass1_{tag}")
 
 # 2) each method: before adapting (step 0) and after adapting
-for number, method in [(2, "mixed"), (3, "reptile"), (4, "fomaml")]:
+for number, method in [(2, "mixed"), (3, "reptile"), (4, "fomaml"), (5, "maml"), (6, "reptile_tuned")]:
     policy = load(method)
     if policy:
         film(policy, video_mass, f"{number}a_{method}_before_{tag}")
